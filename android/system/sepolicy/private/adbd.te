@@ -17,10 +17,10 @@ userdebug_or_eng(`
 allow adbd shell:process { noatsecure signal };
 
 # Set UID and GID to shell.  Set supplementary groups.
-allow adbd self:capability { setuid setgid };
+allow adbd self:global_capability_class_set { setuid setgid };
 
 # Drop capabilities from bounding set on user builds.
-allow adbd self:capability setpcap;
+allow adbd self:global_capability_class_set setpcap;
 
 # Create and use network sockets.
 net_domain(adbd)
@@ -35,6 +35,10 @@ allow adbd devpts:chr_file rw_file_perms;
 # adb push/pull /data/local/tmp.
 allow adbd shell_data_file:dir create_dir_perms;
 allow adbd shell_data_file:file create_file_perms;
+
+# adb pull /data/local/traces/*
+allow adbd trace_data_file:dir r_dir_perms;
+allow adbd trace_data_file:file r_file_perms;
 
 # adb pull /data/misc/profman.
 allow adbd profman_dump_data_file:dir r_dir_perms;
@@ -55,6 +59,7 @@ allow adbd anr_data_file:file r_file_perms;
 set_prop(adbd, shell_prop)
 set_prop(adbd, powerctl_prop)
 set_prop(adbd, ffs_prop)
+set_prop(adbd, exported_ffs_prop)
 
 # Access device logging gating property
 get_prop(adbd, device_logging_prop)

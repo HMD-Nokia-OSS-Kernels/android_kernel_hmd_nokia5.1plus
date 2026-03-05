@@ -73,7 +73,9 @@ static DEFINE_SPINLOCK(g_CAM_CALLock); // for SMP
 #define S5K4H7MIPI_MAX_OFFSET		0xFFFF
 #define DATA_SIZE 2048
 #define S5K4H7_AWB_SIZE		8
-#define S5K4H7_LSC_SIZE		1868
+#define S5K4H7_LSC_SIZE		1873
+#define S5K4H7_INFO_SIZE		41
+
 #define CAM_CAL_DRVNAME "CAM_CAL_DRV_S5K4H7MIPI"
 
 static dev_t g_CAM_CALdevno = MKDEV(CAM_CAL_DEV_MAJOR_NUMBER,0);
@@ -85,9 +87,9 @@ typedef union {
         EEPROM_MTK_TYPE       MtkEEPromData;
 } EEPROM_DATA;
 
-BYTE s5k4h7mipi_DCC_data[221] = {0};
-BYTE s5k4h7mipi_SPC_data[DATA_SIZE] = {0};
-EEPROM_DATA s5k4h7mipiraw_eeprom_data = {{0}};
+///BYTE s5k4h7mipi_DCC_data[221] = {0};
+///BYTE s5k4h7mipi_SPC_data[DATA_SIZE] = {0};
+///EEPROM_DATA s5k4h7mipiraw_eeprom_data = {{0}};
 
 static u8 *eeprom_4h7_data;
 static u8 *eeprom_4h7_data_LSC;
@@ -174,9 +176,9 @@ static void get_4h7_page_data(void)
 	}while((get_byte & 0x01) != 1);
 
 	/*For Module and AWB information*/
-	for(j = 0; j < 35; j++){
+	for(j = 0; j < 41; j++){
 		eeprom_4h7_data[i] = otp_4h7_read_cmos_sensor(addr);
-		printk("ChunJeng Read addr = 0x%x and get_byte = 0x%x\n", addr, eeprom_4h7_data[i]);
+		///printk("ChunJeng Read addr = 0x%x and get_byte = 0x%x\n", addr, eeprom_4h7_data[i]);
 		//printk("S5K4H7 Read i = %d addr = 0x%x and ModuleData = 0x%x\n",i ,addr ,eeprom_4h7_data[i]);
 
 		addr++;
@@ -235,12 +237,25 @@ static int cam_cal_read(u32 addr, u32 size, u8 *data)
     {
         get_4h7_lsc_data();
         memcpy(data, eeprom_4h7_data , 35);
-        memcpy(data+35, eeprom_4h7_data_LSC, 1873);
+        memcpy(data+35, eeprom_4h7_data_LSC, S5K4H7_LSC_SIZE);
         printk("S5K4H7 cam_cal_read Read AWB Golden EEPROM\n");
         printk("S5K4H7 cam_cal_read Read = 0x%x\n",data[0]);
         printk("S5K4H7 cam_cal_read Read = 0x%x\n",data[1]);
         printk("S5K4H7 cam_cal_read Read = 0x%x\n",data[2]);
         printk("S5K4H7 cam_cal_read Read = 0x%x\n",data[3]);
+        return 4;
+    }
+
+    if (addr == 0x00000006)//identify module vendor
+    {
+        memcpy(data, eeprom_4h7_data, size);
+        printk("S5K4H7 cam_cal_read PartNumber = 0x%x\n",data[4]);
+        if (data[4] == 0x02)
+           printk("S5K4H7 cam_cal_read module_id 2(Truly)\n");
+        else if (data[4] == 0x03)
+           printk("S5K4H7 cam_cal_read module_id 3(ShineTek)\n");
+        else
+        	printk("S5K4H7 cam_cal_read module_id Unknown\n");
         return 4;
     }
 	return 0;
@@ -251,7 +266,7 @@ void CAM_CAL_GetOtpData_4h7(void)
 	int i;
 	get_4h7_page_data();
 	for(i =0; i < 5; i++)
-	snprintf(fih_s5k4h7yx_sernum,sizeof(fih_s5k4h7yx_sernum),"%s%02X", fih_s5k4h7yx_sernum, eeprom_4h7_data[20 + i]);
+	snprintf(fih_s5k4h7yx_sernum,sizeof(fih_s5k4h7yx_sernum),"%s%02X", fih_s5k4h7yx_sernum, eeprom_4h7_data[36 + i]);
 	fih_s5k4h7yx_sernum[5] = '\0';
 }
 
@@ -549,12 +564,12 @@ inline static int RegisterCAM_CALCharDrv(void)
     }
     CAM_CAL_device = device_create(CAM_CAL_class, NULL, g_CAM_CALdevno, NULL, CAM_CAL_DRVNAME);
 
-    eeprom_4h7_data = kmalloc(35, GFP_KERNEL);
+    eeprom_4h7_data = kmalloc(S5K4H7_INFO_SIZE, GFP_KERNEL);
     if (NULL == eeprom_4h7_data) {
         CAM_CALDB(" allocate eeprom mem failed\n");
         return -ENOMEM;
     }
-    eeprom_4h7_data_LSC = kmalloc(1873, GFP_KERNEL);
+    eeprom_4h7_data_LSC = kmalloc(S5K4H7_LSC_SIZE, GFP_KERNEL);
     if (NULL == eeprom_4h7_data_LSC) {
         CAM_CALDB(" allocate eeprom mem failed\n");
         return -ENOMEM;
