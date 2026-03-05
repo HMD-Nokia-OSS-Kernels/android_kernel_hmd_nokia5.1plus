@@ -11,7 +11,7 @@ neverallow {
   -dumpstate
   -storaged
   -system_server
-  userdebug_or_eng(`-perfprofd -aee_aed -aee_aedv')
+  userdebug_or_eng(`-perfprofd')
 } self:capability sys_ptrace;
 
 # Limit ability to generate hardware unique device ID attestations to priv_apps

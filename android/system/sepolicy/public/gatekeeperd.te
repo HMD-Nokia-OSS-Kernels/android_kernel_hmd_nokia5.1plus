@@ -1,5 +1,5 @@
 type gatekeeperd, domain;
-type gatekeeperd_exec, exec_type, file_type;
+type gatekeeperd_exec, system_file_type, exec_type, file_type;
 
 # gatekeeperd
 binder_service(gatekeeperd)
@@ -7,7 +7,6 @@ binder_use(gatekeeperd)
 
 ### Rules needed when Gatekeeper HAL runs inside gatekeeperd process.
 ### These rules should eventually be granted only when needed.
-allow gatekeeperd tee_device:chr_file rw_file_perms;
 allow gatekeeperd ion_device:chr_file r_file_perms;
 # Load HAL implementation
 allow gatekeeperd system_file:dir r_dir_perms;
@@ -35,5 +34,8 @@ allow gatekeeperd gatekeeper_data_file:file create_file_perms;
 
 # For hardware properties retrieval
 allow gatekeeperd hardware_properties_service:service_manager find;
+
+# For checking whether GSI is running
+get_prop(gatekeeperd, gsid_prop)
 
 r_dir_file(gatekeeperd, cgroup)

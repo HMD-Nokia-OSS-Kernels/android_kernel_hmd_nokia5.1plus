@@ -12,7 +12,7 @@ neverallow {
   userdebug_or_eng(`-incidentd')
   -storaged
   -system_server
-  userdebug_or_eng(`-perfprofd -aee_aed -aee_aedv')
+  userdebug_or_eng(`-perfprofd')
 } self:global_capability_class_set sys_ptrace;
 
 # Limit ability to generate hardware unique device ID attestations to priv_apps
@@ -65,7 +65,7 @@ full_treble_only(`
     -atrace
     -dumpstate
     -init
-    userdebug_or_eng(`-perfprofd -aee_aed -aee_aedv')
+    userdebug_or_eng(`-perfprofd')
     -traced_probes
     -shell
     -traceur_app
